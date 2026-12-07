@@ -125,12 +125,12 @@ export function compareWorkspaceRecency(
   return left.name.localeCompare(right.name);
 }
 
-export function formatRelativeTime(iso: string | null | undefined, nowMs: number): string | null {
+export function formatRelativeTime(iso: string | null | undefined, nowMs: number, justNow: string): string | null {
   if (!iso) return null;
   const parsed = Date.parse(iso);
   if (Number.isNaN(parsed)) return null;
   const diffSec = Math.max(0, Math.floor((nowMs - parsed) / 1000));
-  if (diffSec < 60) return "刚刚";
+  if (diffSec < 60) return justNow;
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return `${diffMin}m`;
   const diffHour = Math.floor(diffMin / 60);

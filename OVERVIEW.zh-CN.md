@@ -17,7 +17,7 @@
 
 需要 Paseo 0.18.0 或更高版本，支持桌面端、Web、iOS 与 Android。无需守护进程子进程、外部工具、账号或令牌。
 
-安装后请在 Settings > Sidebar > Sidebar view 中选择 **Sidebar Plus** 启用。图标样式、排列方式、折叠数量等选项位于 Settings > Plugins > Sidebar Plus，仅保存在当前设备本地。
+安装后请在 Settings > Sidebar > Sidebar view 中选择 **Sidebar Plus** 启用。图标样式、排列方式、折叠数量等选项位于 Settings > Plugins > Sidebar Plus，仅保存在当前设备本地。界面跟随 Paseo 的显示语言，支持英文和简体中文，其他语言默认显示英文。
 
 ## 能力、数据访问与限制
 

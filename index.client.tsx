@@ -1,4 +1,5 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
+import { messages } from "./client/messages";
 import { DisplaySettingsScreen } from "./client/settings";
 import { SessionsSidebarView } from "./client/sidebar-view";
 
@@ -9,9 +10,8 @@ export default function contribute(client: PluginClientContext) {
     cleanups.push(
       client.addSidebarView({
         id: "sessions",
-        title: "Sidebar Plus",
-        description:
-          "Enhanced sidebar with a live running list, search, and clickable colorful conversation and terminal icons.",
+        title: messages.message("viewTitle"),
+        description: messages.message("viewDescription"),
         Component: SessionsSidebarView,
       }),
     );
@@ -21,7 +21,7 @@ export default function contribute(client: PluginClientContext) {
     cleanups.push(
       client.addSettingsScreen({
         id: "display",
-        title: "Display",
+        title: messages.message("displayTitle"),
         icon: "SlidersHorizontal",
         Component: DisplaySettingsScreen,
       }),

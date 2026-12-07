@@ -3,11 +3,12 @@
   "name": "Sidebar Plus",
   "description": "Enhanced Paseo sidebar with colorful conversation and terminal icons, live running list, search, and quick workspace actions.",
   "icon": "assets/icon.png",
-  "media": ["assets/screenshot.png"],
+  "media": ["assets/settings-en.png"],
   "translations": {
     "zh-CN": {
       "name": "增强侧边栏",
-      "description": "增强型 Paseo 侧边栏：彩色对话与终端图标、正在运行快捷区、搜索与工作区快捷操作。"
+      "description": "增强型 Paseo 侧边栏：彩色对话与终端图标、正在运行快捷区、搜索与工作区快捷操作。",
+      "media": ["assets/screenshot.png"]
     }
   },
   "requirements": {

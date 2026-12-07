@@ -17,7 +17,7 @@ Built-in provider icons cover Claude, Antigravity, Codex (OpenAI), Gemini, GitHu
 
 Requires Paseo 0.18.0 or later on desktop, web, iOS, or Android. No daemon subprocess, accounts, tokens, or external tools are required.
 
-After installing, open Settings > Sidebar > Sidebar view and select **Sidebar Plus**. Display options are configured under Settings > Plugins > Sidebar Plus and stored locally on each device.
+After installing, open Settings > Sidebar > Sidebar view and select **Sidebar Plus**. Display options are configured under Settings > Plugins > Sidebar Plus and stored locally on each device. The interface follows Paseo’s display language and supports English and Simplified Chinese, with English as the fallback.
 
 ## Capabilities, data access, and limitations
 

@@ -8,6 +8,7 @@ import {
   useSettings,
   useTerminal,
   useTerminals,
+  useTranslation,
   useWorkspace,
   useWorkspaces,
   type AgentRef,
@@ -27,6 +28,7 @@ import {
   type Preferences,
 } from "../shared/preferences";
 import { getProviderVisual, getTerminalIcon } from "./icons";
+import { messages } from "./messages";
 import {
   compareWorkspaceRecency,
   formatRelativeTime,
@@ -46,11 +48,11 @@ import {
 const EMPTY_TERMINAL_REFS: readonly TerminalRef[] = [];
 
 // In-memory map of workspaceKey -> activity stamp when user viewed/dismissed its
-// "已完成" indicator. Zero disk I/O and instant synchronous updates.
+// "Finished" indicator. Zero disk I/O and instant synchronous updates.
 const viewedFinishedStamps = new Map<string, string>();
 
 // ---------------------------------------------------------------------------
-// Top "正在运行" section — ONLY genuinely running / permission / background work
+// The Running section includes active turns, pending approvals, and background work
 // ---------------------------------------------------------------------------
 
 function RunningAgentWorkspaceMeta({
@@ -124,6 +126,7 @@ function RunningAgentCard({
   prefs: Preferences;
   nowMs: number;
 }) {
+  const { t } = useTranslation(messages);
   const info = useAgent(agentRef, (agent) => ({
     provider: agent.provider,
     title: agent.title,
@@ -150,19 +153,19 @@ function RunningAgentCard({
 
   const badgeColor = isPermission ? colors.statusWarning : colors.accent;
   const badgeText = isPermission
-    ? "待审批"
+    ? t("awaitingApproval")
     : isBackgroundOnly
-      ? `后台 ${info.backgroundCount}`
-      : "运行中";
-  const displayTitle = info.title?.trim() || `${visual.label} 对话`;
+      ? t("backgroundCount", { count: info.backgroundCount })
+      : t("running");
+  const displayTitle = info.title?.trim() || t("conversationTitle", { provider: visual.label });
   const timeText = prefs.showRelativeTime
-    ? formatRelativeTime(info.lastActivityAt, nowMs)
+    ? formatRelativeTime(info.lastActivityAt, nowMs, t("justNow"))
     : null;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`打开 ${visual.label}: ${displayTitle}`}
+      accessibilityLabel={t("openProviderConversation", { provider: visual.label, title: displayTitle })}
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: "row",
@@ -234,6 +237,7 @@ function ExpandedAgentDetailRow({
   nowMs: number;
   onSelectInWorkspace: () => void;
 }) {
+  const { t } = useTranslation(messages);
   const info = useAgent(agentRef, (agent) => ({
     provider: agent.provider,
     title: agent.title,
@@ -257,13 +261,13 @@ function ExpandedAgentDetailRow({
   const tone = getAgentTone(info);
   const statusColor = getToneColor(tone, colors);
   const timeText = prefs.showRelativeTime
-    ? formatRelativeTime(info.lastActivityAt, nowMs)
+    ? formatRelativeTime(info.lastActivityAt, nowMs, t("justNow"))
     : null;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`打开对话 ${info.title ?? visual.label}`}
+      accessibilityLabel={t("openConversation", { title: info.title ?? visual.label })}
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: "row",
@@ -297,7 +301,7 @@ function ExpandedAgentDetailRow({
           fontWeight: isActive ? "600" : "400",
         }}
       >
-        {info.title?.trim() || `${visual.label} 对话`}
+        {info.title?.trim() || t("conversationTitle", { provider: visual.label })}
       </Text>
       {statusColor ? <StatusDot size={6} color={statusColor} /> : null}
       {timeText ? (
@@ -325,6 +329,7 @@ function ExpandedTerminalDetailRow({
   view: PluginSidebarViewProps;
   prefs: Preferences;
 }) {
+  const { t } = useTranslation(messages);
   const paseo = usePaseo();
   const toast = useToast();
   const [closing, setClosing] = useState(false);
@@ -343,12 +348,12 @@ function ExpandedTerminalDetailRow({
     setClosing(true);
     try {
       await paseo.terminals.ref(terminalRef).kill();
-      toast.show("已关闭终端", { variant: "default" });
+      toast.show(t("terminalClosed"), { variant: "default" });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "关闭终端失败");
+      toast.error(error instanceof Error ? error.message : t("closeTerminalFailed"));
       setClosing(false);
     }
-  }, [closing, paseo, terminalRef, toast]);
+  }, [closing, paseo, terminalRef, toast, t]);
 
   if (!info) return null;
 
@@ -369,7 +374,7 @@ function ExpandedTerminalDetailRow({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`打开终端 ${info.title}`}
+        accessibilityLabel={t("openTerminal", { title: info.title })}
         onPress={onOpen}
         style={({ pressed }) => ({
           flex: 1,
@@ -389,13 +394,13 @@ function ExpandedTerminalDetailRow({
             lineHeight: 17,
           }}
         >
-          {info.title || "终端"}
-          {info.isScript ? " (脚本)" : ""}
+          {info.title || t("terminal")}
+          {info.isScript ? t("scriptSuffix") : ""}
         </Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`关闭终端 ${info.title}`}
+        accessibilityLabel={t("closeTerminal", { title: info.title })}
         disabled={closing}
         onPress={() => void onKill()}
         hitSlop={6}
@@ -428,6 +433,7 @@ function SingleAgentChip({
   isWorkspaceActive: boolean;
   onSelectInWorkspace: () => void;
 }) {
+  const { t } = useTranslation(messages);
   const info = useAgent(agentRef, (agent) => ({
     provider: agent.provider,
     title: agent.title,
@@ -450,7 +456,9 @@ function SingleAgentChip({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={
-        info.title ? `打开 ${visual.label}: ${info.title}` : `打开 ${visual.label}`
+        info.title
+          ? t("openProviderConversation", { provider: visual.label, title: info.title })
+          : t("openProvider", { provider: visual.label })
       }
       onPress={onPress}
       hitSlop={4}
@@ -500,6 +508,7 @@ function GroupedAgentChip({
   isWorkspaceActive: boolean;
   onSelectInWorkspace: () => void;
 }) {
+  const { t } = useTranslation(messages);
   const activeIndex = useMemo(
     () => refs.findIndex((ref) => ref.key === view.active.agent?.key),
     [refs, view.active.agent],
@@ -521,7 +530,7 @@ function GroupedAgentChip({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`打开 ${visual.label} (${refs.length})`}
+      accessibilityLabel={t("openProviderGroup", { provider: visual.label, count: refs.length })}
       onPress={onPress}
       hitSlop={4}
       style={({ pressed }) => ({
@@ -576,6 +585,7 @@ function SingleTerminalChip({
   prefs: Preferences;
   isWorkspaceActive: boolean;
 }) {
+  const { t } = useTranslation(messages);
   const info = useTerminal(terminalRef, (terminal) => ({
     title: terminal.title,
     isScript: terminal.isScript,
@@ -593,7 +603,7 @@ function SingleTerminalChip({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`打开终端 ${info.title}`}
+      accessibilityLabel={t("openTerminal", { title: info.title })}
       onPress={onPress}
       hitSlop={4}
       style={({ pressed }) => ({
@@ -633,6 +643,7 @@ function GroupedTerminalChip({
   prefs: Preferences;
   isWorkspaceActive: boolean;
 }) {
+  const { t } = useTranslation(messages);
   const onPress = useCallback(() => {
     if (refs.length === 0) return;
     view.navigation.openTerminal(refs[0]);
@@ -649,8 +660,8 @@ function GroupedTerminalChip({
       accessibilityRole="button"
       accessibilityLabel={
         isScript
-          ? `打开脚本终端 (${refs.length})`
-          : `打开终端 (${refs.length})`
+          ? t("openScriptTerminalGroup", { count: refs.length })
+          : t("openTerminalGroup", { count: refs.length })
       }
       onPress={onPress}
       hitSlop={4}
@@ -692,7 +703,7 @@ function GroupedTerminalChip({
 
 // ---------------------------------------------------------------------------
 // Workspace Card
-// Shows "已完成" indicator on the workspace card and clears it once opened.
+// Shows the "Finished" indicator on the workspace card and clears it once opened.
 // ---------------------------------------------------------------------------
 
 interface WorkspaceTerminalsEntry {
@@ -715,6 +726,7 @@ function WorkspaceCard({
   prefs: Preferences;
   nowMs: number;
 }) {
+  const { t } = useTranslation(messages);
   const paseo = usePaseo();
   const toast = useToast();
   const [expanded, setExpanded] = useState(false);
@@ -851,13 +863,13 @@ function WorkspaceCard({
     setPinBusy(true);
     try {
       await paseo.workspaces.ref(reference).setPinned(nextPinned);
-      toast.show(nextPinned ? "已置顶工作区" : "已取消置顶");
+      toast.show(nextPinned ? t("workspacePinned") : t("workspaceUnpinned"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "操作失败");
+      toast.error(error instanceof Error ? error.message : t("actionFailed"));
     } finally {
       setPinBusy(false);
     }
-  }, [workspace, pinBusy, paseo, reference, toast]);
+  }, [workspace, pinBusy, paseo, reference, toast, t]);
 
   if (!workspace) return null;
 
@@ -889,18 +901,21 @@ function WorkspaceCard({
 
   const statusBadge = isWorkspacePermission
     ? {
-        label: permissionCount > 1 ? `待审批 ${permissionCount}` : "待审批",
+        label:
+          permissionCount > 1
+            ? t("approvalCount", { count: permissionCount })
+            : t("awaitingApproval"),
         color: colors.statusWarning,
       }
     : isWorkspaceRunning
       ? {
-          label: runningCount > 1 ? `运行中 ${runningCount}` : "运行中",
+          label: runningCount > 1 ? t("runningCount", { count: runningCount }) : t("running"),
           color: colors.accent,
         }
       : isWorkspaceError
-        ? { label: "出错", color: colors.statusDanger }
+        ? { label: t("failed"), color: colors.statusDanger }
         : showUnreadFinished
-          ? { label: "已完成", color: colors.statusSuccess }
+          ? { label: t("finished"), color: colors.statusSuccess }
           : null;
 
   const hasDiff =
@@ -914,7 +929,7 @@ function WorkspaceCard({
     (prefs.showConversations ? allRefs.length : 0) + allTerminalRefs.length;
 
   const timeText = prefs.showRelativeTime
-    ? formatRelativeTime(workspace.lastPromptAt ?? workspace.createdAt, nowMs)
+    ? formatRelativeTime(workspace.lastPromptAt ?? workspace.createdAt, nowMs, t("justNow"))
     : null;
 
   return (
@@ -947,7 +962,7 @@ function WorkspaceCard({
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`打开工作区 ${displayTitle}`}
+          accessibilityLabel={t("openWorkspace", { title: displayTitle })}
           onPress={openWorkspace}
           onLongPress={() => void togglePin()}
           style={({ pressed }) => ({ opacity: pressed ? 0.72 : 1 })}
@@ -1085,7 +1100,7 @@ function WorkspaceCard({
             ) : null}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={isPinned ? "取消置顶" : "置顶工作区"}
+              accessibilityLabel={isPinned ? t("unpinWorkspace") : t("pinWorkspace")}
               disabled={pinBusy}
               onPress={() => void togglePin()}
               hitSlop={6}
@@ -1200,7 +1215,7 @@ function WorkspaceCard({
             {totalSessions > 0 ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={expanded ? "收起对话与终端列表" : "展开对话与终端列表"}
+                accessibilityLabel={expanded ? t("collapseWorkspaceItems") : t("expandWorkspaceItems")}
                 onPress={() => setExpanded((prev) => !prev)}
                 hitSlop={6}
                 style={({ pressed }) => ({
@@ -1297,6 +1312,7 @@ function ProjectSection({
   showDivider: boolean;
   forceShowEmpty: boolean;
 }) {
+  const { t } = useTranslation(messages);
   const [showAllInProject, setShowAllInProject] = useState(false);
 
   const project = useProject(reference, (item) => ({
@@ -1364,7 +1380,9 @@ function ProjectSection({
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${effectiveCollapsed ? "展开" : "折叠"}项目 ${project.displayName}`}
+          accessibilityLabel={t(effectiveCollapsed ? "expandProject" : "collapseProject", {
+            project: project.displayName,
+          })}
           onPress={toggle}
           style={({ pressed }) => ({
             flex: 1,
@@ -1398,7 +1416,7 @@ function ProjectSection({
           </Text>
           {runningWorkspaceCount > 0 ? (
             <StatusPill
-              label={`${runningWorkspaceCount} 运行中`}
+              label={t("projectRunningCount", { count: runningWorkspaceCount })}
               color={colors.accent}
               backgroundColor={colors.surface2}
             />
@@ -1428,7 +1446,7 @@ function ProjectSection({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`在 ${project.displayName} 中新建工作区`}
+          accessibilityLabel={t("newWorkspaceInProject", { project: project.displayName })}
           onPress={createWorkspace}
           hitSlop={6}
           style={({ pressed }) => ({
@@ -1457,7 +1475,7 @@ function ProjectSection({
           {hiddenCount > 0 ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`展开 ${project.displayName} 的更多工作区`}
+              accessibilityLabel={t("expandProjectWorkspaces", { project: project.displayName })}
               onPress={() => setShowAllInProject(true)}
               style={({ pressed }) => ({
                 flexDirection: "row",
@@ -1481,7 +1499,7 @@ function ProjectSection({
                   fontWeight: "500",
                 }}
               >
-                展开更多 (+{hiddenCount})
+                {t("showMore", { count: hiddenCount })}
               </Text>
             </Pressable>
           ) : showAllInProject &&
@@ -1489,7 +1507,7 @@ function ProjectSection({
             workspaces.length > Number(prefs.maxWorkspacesPerProject) ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`收起 ${project.displayName} 的多余工作区`}
+              accessibilityLabel={t("collapseProjectWorkspaces", { project: project.displayName })}
               onPress={() => setShowAllInProject(false)}
               style={({ pressed }) => ({
                 flexDirection: "row",
@@ -1512,7 +1530,7 @@ function ProjectSection({
                   lineHeight: 15,
                 }}
               >
-                收起列表
+                {t("showFewer")}
               </Text>
             </Pressable>
           ) : null}
@@ -1533,6 +1551,7 @@ function SidebarCore({
   view: PluginSidebarViewProps;
   terminalsByWorkspace: ReadonlyMap<string, WorkspaceTerminalsEntry>;
 }) {
+  const { t } = useTranslation(messages);
   const [searchQuery, setSearchQuery] = useState("");
   const [runningCollapsed, setRunningCollapsed] = useState(false);
   const [revealEmptyProjects, setRevealEmptyProjects] = useState(false);
@@ -1685,7 +1704,7 @@ function SidebarCore({
     return (
       <View style={{ flex: 1, padding: 16 }}>
         <Text style={{ color: colors.foregroundMuted, fontSize: 13, lineHeight: 20 }}>
-          暂无工作区
+          {t("noWorkspaces")}
         </Text>
       </View>
     );
@@ -1724,9 +1743,9 @@ function SidebarCore({
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="搜索工作区、项目、分支..."
+            placeholder={t("searchPlaceholder")}
             placeholderTextColor={colors.foregroundMuted}
-            accessibilityLabel="搜索工作区"
+            accessibilityLabel={t("searchWorkspaces")}
             style={{
               flex: 1,
               color: colors.foreground,
@@ -1739,7 +1758,7 @@ function SidebarCore({
           {searchQuery.length > 0 ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="清空搜索"
+              accessibilityLabel={t("clearSearch")}
               onPress={() => setSearchQuery("")}
               hitSlop={6}
             >
@@ -1751,7 +1770,7 @@ function SidebarCore({
         {projects.length > 1 && !isSearching ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={allProjectsCollapsed ? "展开所有项目" : "折叠所有项目"}
+            accessibilityLabel={allProjectsCollapsed ? t("expandAllProjects") : t("collapseAllProjects")}
             onPress={toggleAllProjects}
             hitSlop={6}
             style={({ pressed }) => ({
@@ -1778,7 +1797,7 @@ function SidebarCore({
           <View style={{ marginBottom: 4 }}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={runningCollapsed ? "展开正在运行" : "折叠正在运行"}
+              accessibilityLabel={runningCollapsed ? t("expandRunning") : t("collapseRunning")}
               onPress={() => setRunningCollapsed((prev) => !prev)}
               style={({ pressed }) => ({
                 flexDirection: "row",
@@ -1805,7 +1824,7 @@ function SidebarCore({
                   fontWeight: "600",
                 }}
               >
-                正在运行
+                {t("runningSection")}
               </Text>
               <StatusPill
                 label={String(runningAgents.length)}
@@ -1850,7 +1869,7 @@ function SidebarCore({
                   fontWeight: "600",
                 }}
               >
-                置顶
+                {t("pinned")}
               </Text>
             </View>
             {pinned.map((reference) => (
@@ -1897,11 +1916,11 @@ function SidebarCore({
             }}
           >
             <Text style={{ color: colors.foregroundMuted, fontSize: 13, lineHeight: 18 }}>
-              没有找到匹配的工作区
+              {t("noMatches")}
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="清空搜索"
+              accessibilityLabel={t("clearSearch")}
               onPress={() => setSearchQuery("")}
               style={({ pressed }) => ({
                 paddingHorizontal: 12,
@@ -1919,7 +1938,7 @@ function SidebarCore({
                   fontWeight: "500",
                 }}
               >
-                清空搜索
+                {t("clearSearch")}
               </Text>
             </Pressable>
           </View>
@@ -1930,7 +1949,9 @@ function SidebarCore({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
-              revealEmptyProjects ? "隐藏空项目" : `显示 ${emptyProjectCount} 个空项目`
+              revealEmptyProjects
+                ? t("hideEmptyProjectsAction")
+                : t("showEmptyProjects", { count: emptyProjectCount })
             }
             onPress={() => setRevealEmptyProjects((prev) => !prev)}
             style={({ pressed }) => ({
@@ -1948,8 +1969,8 @@ function SidebarCore({
               }}
             >
               {revealEmptyProjects
-                ? "隐藏空项目"
-                : `已隐藏 ${emptyProjectCount} 个空项目 · 点击显示`}
+                ? t("hideEmptyProjectsAction")
+                : t("showEmptyProjects", { count: emptyProjectCount })}
             </Text>
           </Pressable>
         ) : null}

@@ -2,7 +2,9 @@
 
 An enhanced custom sidebar view for Paseo with colorful provider icons for open conversations (Claude, Antigravity, OpenAI Codex, Gemini, GitHub Copilot, OpenCode, DeepSeek, Pi, Muse, Cursor) and terminals, a live running section, search, and quick workspace actions. Leaves Paseo's default sidebar completely untouched.
 
-![Sidebar Plus preview](assets/screenshot.png)
+![Sidebar Plus display settings in English](assets/settings-en.png)
+
+[Sidebar preview in Simplified Chinese](assets/screenshot.png)
 
 ## Features
 
@@ -13,6 +15,8 @@ An enhanced custom sidebar view for Paseo with colorful provider icons for open 
 - **Unread finished indicator** on workspace cards that clears as soon as you open the workspace
 - **Quick pin/unpin**, per-project pagination, automatic empty-project hiding, and relative activity timestamps
 - **Device-local settings** under **Settings → Plugins → Sidebar Plus**
+
+Sidebar Plus follows Paseo’s display language. The interface is available in English and Simplified Chinese, with English as the fallback.
 
 ## Installation
 
